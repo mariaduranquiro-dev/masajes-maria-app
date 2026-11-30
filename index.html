@@ -180,10 +180,46 @@
 
     /* MODAL INTERNO DE LA WEB */
     .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11, 30, 54, 0.7); backdrop-filter: blur(3px); justify-content: center; align-items: center; z-index: 1000; padding: 15px; }
-    .modal-content { background: #FFFFFF; padding: 22px; border-radius: 16px; max-width: 420px; width: 92%; border: 1px solid #E2DBCF; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center; font-family: sans-serif; max-height: 90vh; overflow-y: auto; }
-    .modal-icon { font-size: 38px; margin-bottom: 6px; }
-    .modal-title { font-size: 18px; font-weight: bold; color: #0B1E36; margin-bottom: 8px; font-family: 'Georgia', serif; }
-    .modal-text { font-size: 13px; color: #555; margin-bottom: 18px; line-height: 1.4; }
+    .modal-content { background: #FFFFFF; padding: 22px; border-radius: 16px; max-width: 420px; width: 92%; border: 1px solid #E2DBCF; box-shadow: 0 10px 30px rgba(0,0,0,0.2); text-align: center; font-family: sans-serif; max-height: 90vh; overflow-y: auto; position: relative; }
+    .modal-icon { font-size: 38px; margin-bottom: 6px; position: relative; z-index: 2; }
+    .modal-title { font-size: 18px; font-weight: bold; color: #0B1E36; margin-bottom: 8px; font-family: 'Georgia', serif; position: relative; z-index: 2; }
+    .modal-text { font-size: 13px; color: #555; margin-bottom: 18px; line-height: 1.4; position: relative; z-index: 2; }
+
+    /* ESTILO DE CONFIRMACIÓN CON ESTÉTICA DE LA CLÍNICA Y LOGO DE FONDO */
+    .modal-content-confirmacion {
+      background-color: #FFFDF9;
+      background-image: linear-gradient(rgba(255, 253, 249, 0.9), rgba(255, 253, 249, 0.9)), url('watermark.png');
+      background-repeat: no-repeat;
+      background-position: center 52%;
+      background-size: 210px;
+      border: 2px solid #B89047;
+      box-shadow: 0 14px 36px rgba(11, 30, 54, 0.22);
+      animation: bfEntradaSuave 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .confirmacion-resumen {
+      background: rgba(246, 243, 237, 0.88);
+      border: 1px solid #E2DBCF;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 10px 0 16px 0;
+      text-align: left;
+      font-size: 12px;
+      color: #0B1E36;
+      line-height: 1.6;
+      position: relative;
+      z-index: 2;
+    }
+    .confirmacion-resumen div {
+      padding: 3px 0;
+      border-bottom: 1px dashed #E2DBCF;
+    }
+    .confirmacion-resumen div:last-child {
+      border-bottom: none;
+    }
+    .confirmacion-label {
+      color: #8A682B;
+      font-weight: bold;
+    }
 
     /* TEMA BURDEOS Y ANIMACIÓN PARA AVISO BLACK FRIDAY */
     @keyframes bfEntradaSuave {
@@ -219,7 +255,7 @@
       transform: scale(1.02);
     }
 
-    .cal-btn { display: block; width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; font-weight: bold; font-size: 12px; text-decoration: none; text-align: center; }
+    .cal-btn { display: block; width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; font-weight: bold; font-size: 12px; text-decoration: none; text-align: center; position: relative; z-index: 2; }
     .cal-google { background: #1A73E8; color: #FFF; }
     .cal-apple { background: #0B1E36; color: #FFF; border: 1px solid #B89047; }
   </style>
@@ -367,7 +403,7 @@
         <a href="#" id="btn-apple-cal" class="cal-btn cal-apple">🍏 Añadir a Calendario (iPhone / Apple)</a>
       </div>
 
-      <button type="button" id="btn-modal-aceptar" class="btn-confirm" style="margin-top:0;" onclick="cerrarModalAlertaWeb()">Aceptar</button>
+      <button type="button" id="btn-modal-aceptar" class="btn-confirm" style="margin-top:0; position: relative; z-index: 2;" onclick="cerrarModalAlertaWeb()">Aceptar</button>
     </div>
   </div>
 
@@ -376,6 +412,14 @@
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ1eWtmcHlvYml3ZXlvaWh6c2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3ODM3NDcsImV4cCI6MjEwMTM1OTc0N30.UT4aMQU5wJf2rKZpbEXE5YG3qjV_il8OXBlcm5lKz2A";
     let ultimoTelefonoVerificado = "";
     let clientesMemoria = [];
+
+    const NOMBRES_SERVICIO = {
+      'bf': 'Primera Sesión — Oferta Black Friday (29 €)',
+      '1': 'Quiromasaje Descontracturante (35 €)',
+      '2': 'Comprar Nuevo Bono — 3 Sesiones (90 €)',
+      '5': 'Comprar Nuevo Bono — 5 Sesiones (140 €)',
+      '3': 'Canjear Sesión de Bono Existente'
+    };
 
     // CONTROL AUTOMÁTICO OFERTA BLACK FRIDAY (VISIBLE DEL 20/11 AL 30/11 00:00 HORA PENINSULAR)
     const BF_INICIO = new Date('2026-11-20T00:00:00+01:00');
@@ -442,16 +486,31 @@
       return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : fechaStr;
     }
 
-    function mostrarAlertaWeb(titulo, texto, icono = "⚠️", mostrarCalendarios = false, fechaCita = "", horaCita = "", nombreCliente = "", mostrarInputTel = false, estiloBurdeosBF = false) {
+    function escaparHtml(texto) {
+      return String(texto || '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function mostrarAlertaWeb(titulo, texto, icono = "⚠️", mostrarCalendarios = false, fechaCita = "", horaCita = "", nombreCliente = "", mostrarInputTel = false, estiloBurdeosBF = false, detalleConfirmacionHtml = "") {
       const cajaModal = document.getElementById('modal-alerta-caja');
+      const textoEl = document.getElementById('modal-alerta-texto');
+      cajaModal.classList.remove('modal-content-bf', 'modal-content-confirmacion');
+
       if (estiloBurdeosBF) {
         cajaModal.classList.add('modal-content-bf');
-      } else {
-        cajaModal.classList.remove('modal-content-bf');
+      } else if (detalleConfirmacionHtml) {
+        cajaModal.classList.add('modal-content-confirmacion');
       }
 
       document.getElementById('modal-alerta-titulo').innerText = titulo;
-      document.getElementById('modal-alerta-texto').innerText = texto;
+      if (detalleConfirmacionHtml) {
+        textoEl.innerHTML = `<div style="margin-bottom:8px;">${escaparHtml(texto)}</div>${detalleConfirmacionHtml}`;
+      } else {
+        textoEl.innerText = texto;
+      }
       document.getElementById('modal-alerta-icono').innerText = icono;
       
       const telBox = document.getElementById('modal-input-telefono-box');
@@ -496,7 +555,7 @@
 
     function cerrarModalAlertaWeb() {
       document.getElementById('modal-alerta-web').style.display = 'none';
-      document.getElementById('modal-alerta-caja').classList.remove('modal-content-bf');
+      document.getElementById('modal-alerta-caja').classList.remove('modal-content-bf', 'modal-content-confirmacion');
     }
 
     function seleccionarServicio(id, precio) {
@@ -732,6 +791,7 @@
       const telefono = document.getElementById('telefono').value.trim();
       const fecha = document.getElementById('fecha').value;
       const nota = document.getElementById('nota').value.trim();
+      const nombreServicioElegido = NOMBRES_SERVICIO[servicioId] || 'Quiromasaje';
 
       try {
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -813,14 +873,26 @@
           mensaje: mensajeAvisoAdmin
         }]);
 
+        const detalleConfirmacionHtml = `
+          <div class="confirmacion-resumen">
+            <div><span class="confirmacion-label">👤 Nombre:</span> ${escaparHtml(nombre)}</div>
+            <div><span class="confirmacion-label">📅 Fecha:</span> ${formatearFechaEspanol(fecha)}</div>
+            <div><span class="confirmacion-label">⏰ Hora:</span> ${escaparHtml(horaVal)} h</div>
+            <div><span class="confirmacion-label">💆 Servicio:</span> ${escaparHtml(nombreServicioElegido)}</div>
+          </div>
+        `;
+
         mostrarAlertaWeb(
-          "¡Cita Reservada con Éxito!",
-          `Te esperamos en el estudio el ${formatearFechaEspanol(fecha)} a las ${horaVal} h.`,
-          "🎉",
+          "¡Cita Confirmada!",
+          "Tu reserva se ha registrado correctamente. Te esperamos en el estudio de María Durán:",
+          "✓",
           true,
           fecha,
           horaVal,
-          nombre
+          nombre,
+          false,
+          false,
+          detalleConfirmacionHtml
         );
 
         document.getElementById('form-reserva').reset();
