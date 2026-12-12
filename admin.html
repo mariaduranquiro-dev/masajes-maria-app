@@ -268,6 +268,10 @@
         <span>🎟 Gestión de Bonos</span>
         <span style="font-size:10px; color:#B89047; background:#FFFDF9; padding:2px 6px; border-radius:10px; border:1px solid #B89047;">Activo</span>
       </div>
+      <div class="quick-action-item" onclick="abrirModalGestorRegalosNavidad()">
+        <span>🎁 Regalos Navidad</span>
+        <span style="font-size:10px; color:#FDF6EE; background:#6B0F1A; padding:2px 6px; border-radius:10px; border:1px solid #B89047;">30€ / 60€</span>
+      </div>
       <div class="quick-action-item" onclick="abrirModalResumenEconomico()">
         <span>📊 Resumen Económico</span>
         <span style="font-size:12px; color:#B89047;">▶</span>
@@ -301,6 +305,21 @@
         <input type="text" id="blk_motivo" placeholder="Motivo (Ej. Médico)" style="margin:0; padding:6px; font-size:12px;">
         <button type="submit" class="btn btn-gold" style="padding:7px 12px; font-size:11px;">+ Bloquear</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GESTOR DE REGALOS DE NAVIDAD -->
+  <div class="modal" id="modal-gestor-regalos">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span>🎁 Tarjetas Regalo Navidad (Efectivo)</span>
+        <button class="btn" onclick="cerrarModalGestorRegalosNavidad()" style="background:#ECE7DF;">✕</button>
+      </div>
+      <div style="font-size:11px; color:#666; font-family:sans-serif; margin-bottom:10px; line-height:1.4;">
+        Al marcar <b>Cobrado Efectivo</b>, se anota el importe en la fecha elegida para sumar a caja.
+      </div>
+      <div id="lista-regalos-navidad" style="max-height:300px; overflow-y:auto;"></div>
+      <button class="btn" style="width:100%; padding:10px; margin-top:12px; background:#ECE7DF; color:#333;" onclick="cerrarModalGestorRegalosNavidad()">Cerrar</button>
     </div>
   </div>
 
@@ -772,6 +791,7 @@
     return nota
       .replace(/\[PRECIO:\d+(?:\.\d+)?\]\s*-?\s*/g, '')
       .replace(/\[BLACKFRIDAY\]\s*-?\s*/g, '')
+      .replace(/\[REGALO:[A-Z0-9-]+\]\s*-?\s*/g, '')
       .trim();
   }
 
@@ -780,6 +800,104 @@
     const textoLimpio = limpiarNotaSinPrecio(notaActual);
     const prefijo = tieneBF ? `[PRECIO:${precioVal}] [BLACKFRIDAY]` : `[PRECIO:${precioVal}]`;
     return textoLimpio ? `${prefijo} ${textoLimpio}` : prefijo;
+  }
+
+  // GESTOR TARJETAS REGALO NAVIDAD (COBRO EN EFECTIVO)
+  function abrirModalGestorRegalosNavidad() {
+    document.getElementById('modal-gestor-regalos').style.display = 'flex';
+    cargarListaRegalosNavidad();
+  }
+
+  function cerrarModalGestorRegalosNavidad() {
+    document.getElementById('modal-gestor-regalos').style.display = 'none';
+  }
+
+  async function cargarListaRegalosNavidad() {
+    const container = document.getElementById('lista-regalos-navidad');
+    container.innerHTML = '<div style="font-size:11px; color:#666;">Cargando tarjetas regalo...</div>';
+    try {
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const { data: regalos, error } = await supabase.from('tarjetas_regalo').select('*').order('id', { ascending: false });
+      if (error) throw error;
+
+      if (!regalos || regalos.length === 0) {
+        container.innerHTML = '<div style="font-size:12px; color:#888; text-align:center; padding:15px;">No hay tarjetas regalo emitidas todavía.</div>';
+        return;
+      }
+
+      const hoyStr = formatDate(new Date());
+      let html = '';
+      regalos.forEach(r => {
+        const badgeCobro = r.cobrado
+          ? `<span class="badge-pago-ok">✓ Cobrado Efectivo (${r.precio_total}€)</span>`
+          : `<span class="badge-pago-pendiente">💵 Pendiente Efectivo: ${r.precio_total}€</span>`;
+
+        html += `
+          <div class="bono-card" style="border-left:4px solid #6B0F1A;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+              <div>
+                <strong style="font-size:12px; color:#6B0F1A;">${r.codigo}</strong> · <span style="font-size:11px; font-weight:bold;">${r.sesiones_totales} masaje(s) (${r.precio_total}€)</span><br>
+                <span style="font-size:11px; color:#0B1E36;">Comprador: <b>${r.comprador_nombre}</b> (${r.comprador_telefono})</span><br>
+                ${r.beneficiario_nombre ? `<span style="font-size:10px; color:#555;">Beneficiario: ${r.beneficiario_nombre}</span><br>` : ''}
+                <span style="font-size:10px; color:#666;">Restantes: <b>${r.sesiones_restantes}/${r.sesiones_totales}</b></span>
+              </div>
+              <div>${badgeCobro}</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:8px; padding-top:6px; border-top:1px dashed #E2DBCF; flex-wrap:wrap;">
+              ${!r.cobrado ? `
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <input type="date" id="fecha-cobro-${r.id}" value="${hoyStr}" style="margin:0; padding:4px; font-size:11px; width:auto;">
+                  <button class="btn btn-gold" style="padding:5px 8px; font-size:10px;" onclick="marcarRegaloCobradoEfectivo(${r.id})">💵 Cobrado Efectivo</button>
+                </div>
+              ` : `<span style="font-size:10px; color:#137333;">Cobrado el ${formatearFechaEspanol(r.fecha_cobro || hoyStr)}</span>`}
+              <button class="btn btn-danger" style="padding:5px 8px; font-size:10px;" onclick="borrarRegaloNavidad(${r.id})">🗑 Borrar</button>
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    } catch (err) {
+      container.innerHTML = `<div style="color:red; font-size:11px;">Error: ${err.message}</div>`;
+    }
+  }
+
+  async function marcarRegaloCobradoEfectivo(idRegalo) {
+    try {
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const { data: reg } = await supabase.from('tarjetas_regalo').select('*').eq('id', idRegalo).single();
+      if (!reg || reg.cobrado) return;
+
+      const fechaInput = document.getElementById(`fecha-cobro-${idRegalo}`);
+      const fechaCobro = (fechaInput && fechaInput.value) ? fechaInput.value : formatDate(new Date());
+
+      await supabase.from('tarjetas_regalo').update({
+        cobrado: true,
+        fecha_cobro: fechaCobro
+      }).eq('id', idRegalo);
+
+      await supabase.from('pagos_bonos').insert([{
+        bono_id: null,
+        cliente_nombre: `Regalo Navidad ${reg.codigo} (${reg.comprador_nombre})`,
+        monto: Number(reg.precio_total),
+        fecha_pago: fechaCobro
+      }]);
+
+      cargarListaRegalosNavidad();
+      cargarAgendaSemanal();
+    } catch (err) {
+      alert("Error al registrar cobro: " + err.message);
+    }
+  }
+
+  async function borrarRegaloNavidad(idRegalo) {
+    try {
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      await supabase.from('tarjetas_regalo').delete().eq('id', idRegalo);
+      cargarListaRegalosNavidad();
+      cargarAgendaSemanal();
+    } catch (err) {
+      alert("Error al borrar tarjeta regalo: " + err.message);
+    }
   }
 
   function verificarAccesoGuardado() {
