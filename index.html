@@ -131,10 +131,7 @@
       line-height: 1.25;
       transition: all 0.2s;
     }
-    .btn-navidad-comprar:hover {
-      background: #FFFFFF;
-      transform: translateY(-1px);
-    }
+    .btn-navidad-comprar:hover { background: #FFFFFF; transform: translateY(-1px); }
     .btn-navidad-canjear {
       background: rgba(11, 30, 54, 0.45);
       color: #FDF6EE;
@@ -149,10 +146,7 @@
       line-height: 1.25;
       transition: all 0.2s;
     }
-    .btn-navidad-canjear:hover {
-      background: #0B1E36;
-      border-color: #F5E6D3;
-    }
+    .btn-navidad-canjear:hover { background: #0B1E36; border-color: #F5E6D3; }
 
     .service-info { flex: 1; padding-right: 10px; }
     .service-name { font-size: 13px; font-weight: bold; }
@@ -300,6 +294,66 @@
       transition: transform 0.15s ease, background-color 0.2s ease;
     }
     .modal-content-bf .btn-confirm:hover { background-color: #FFFFFF; transform: scale(1.02); }
+
+    /* VENTANA PEQUEÑA DE BIENVENIDA NAVIDAD CON EFECTO FESTIVO */
+    .modal-content-promo-navidad {
+      max-width: 310px;
+      width: 88%;
+      padding: 14px;
+      background: linear-gradient(155deg, #4A0810 0%, #6B0F1A 55%, #3B060D 100%);
+      border: 2px solid #D4AF37;
+      color: #FDF6EE;
+      box-shadow: 0 14px 36px rgba(59, 6, 13, 0.55);
+      overflow: hidden;
+      animation: bfEntradaSuave 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .navidad-img-marco {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      margin-bottom: 10px;
+      background: #2B0409;
+    }
+    .navidad-img-marco img {
+      display: block;
+      width: 100%;
+      max-height: 235px;
+      object-fit: cover;
+    }
+    .navidad-efecto-capa {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .copo-navidad {
+      position: absolute;
+      top: -12px;
+      color: rgba(253, 246, 238, 0.88);
+      text-shadow: 0 0 6px rgba(212, 175, 55, 0.8);
+      animation: caerCopo linear infinite;
+      user-select: none;
+    }
+    @keyframes caerCopo {
+      0% { transform: translateY(-10px) translateX(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 0.95; }
+      100% { transform: translateY(250px) translateX(14px) rotate(180deg); opacity: 0; }
+    }
+    .destello-dorado {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #F5E6D3;
+      box-shadow: 0 0 10px 2px #D4AF37;
+      animation: parpadearDestello 2.2s ease-in-out infinite;
+    }
+    @keyframes parpadearDestello {
+      0%, 100% { transform: scale(0.4); opacity: 0.2; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
 
     /* MODAL TARJETA REGALO NAVIDAD */
     .modal-content-navidad {
@@ -474,6 +528,31 @@
     </div>
   </div>
 
+  <!-- VENTANA EMERGENTE PEQUEÑA AL ABRIR INDEX CON EFECTO NAVIDEÑO -->
+  <div class="modal" id="modal-banner-navidad">
+    <div class="modal-content modal-content-promo-navidad">
+      <div class="navidad-img-marco">
+        <img id="img-banner-navidad" alt="Esta Navidad Regala Bienestar - María Durán">
+        <div class="navidad-efecto-capa" aria-hidden="true">
+          <span class="copo-navidad" style="left:10%; font-size:12px; animation-duration:4.2s; animation-delay:0s;">❄</span>
+          <span class="copo-navidad" style="left:28%; font-size:9px; animation-duration:5.1s; animation-delay:1.1s;">✦</span>
+          <span class="copo-navidad" style="left:52%; font-size:13px; animation-duration:4.6s; animation-delay:0.5s;">❄</span>
+          <span class="copo-navidad" style="left:74%; font-size:10px; animation-duration:5.4s; animation-delay:1.7s;">✦</span>
+          <span class="copo-navidad" style="left:89%; font-size:12px; animation-duration:4.4s; animation-delay:0.8s;">❄</span>
+          <span class="destello-dorado" style="top:22%; left:18%; animation-delay:0.2s;"></span>
+          <span class="destello-dorado" style="top:35%; right:20%; animation-delay:1.0s;"></span>
+          <span class="destello-dorado" style="bottom:24%; left:32%; animation-delay:1.6s;"></span>
+        </div>
+      </div>
+      <div style="font-size:12px; color:#F5E6D3; line-height:1.35; margin-bottom:10px;">
+        Válida hasta el <b>6 de enero</b> · Efectivo en clínica.
+      </div>
+      <button type="button" class="btn-confirm" style="background:#F5E6D3; color:#5A0B14; padding:9px; font-size:12px; margin-top:0;" onclick="cerrarModalBannerNavidad()">
+        Continuar a Reservas
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL: EMITIR TARJETA REGALO NAVIDAD -->
   <div class="modal" id="modal-emitir-regalo">
     <div class="modal-content modal-content-navidad">
@@ -557,6 +636,7 @@
   <script>
     const SUPABASE_URL = "https://fuykfpyobiweyoihzsbx.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ1eWtmcHlvYml3ZXlvaWh6c2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3ODM3NDcsImV4cCI6MjEwMTM1OTc0N30.UT4aMQU5wJf2rKZpbEXE5YG3qjV_il8OXBlcm5lKz2A";
+    const IMAGEN_NAVIDAD_SRC = "image_generation_content/9405211839411468980";
     let ultimoTelefonoVerificado = "";
     let clientesMemoria = [];
 
@@ -592,22 +672,18 @@
       }
     }
 
-    function mostrarAvisoInicialBlackFriday() {
+    function mostrarBannerNavidadAlAbrir() {
       const urlParams = new URLSearchParams(window.location.search);
-      const esModoAdmin = urlParams.get('admin') === 'true';
-      if (!esModoAdmin && esBlackFridayActivo()) {
-        mostrarAlertaWeb(
-          "✨ Oferta Black Friday Activa",
-          "Si vienes a disfrutar de tu Primera Sesión con el 15% de descuento (29 € en lugar de 35 €), recuerda pulsar sobre el botón burdeos «Primera Sesión — Oferta Black Friday» antes de confirmar tu cita. Cierra esta ventana para continuar.",
-          "🏷️",
-          false,
-          "",
-          "",
-          "",
-          false,
-          true
-        );
+      if (urlParams.get('admin') === 'true') return;
+      const imgEl = document.getElementById('img-banner-navidad');
+      if (imgEl && !imgEl.src) {
+        imgEl.src = IMAGEN_NAVIDAD_SRC;
       }
+      document.getElementById('modal-banner-navidad').style.display = 'flex';
+    }
+
+    function cerrarModalBannerNavidad() {
+      document.getElementById('modal-banner-navidad').style.display = 'none';
     }
 
     function obtenerHorarios(fechaStr) {
@@ -630,10 +706,10 @@
 
     function escaparHtml(texto) {
       return String(texto || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
     }
 
     function abrirModalEmitirRegalo() {
@@ -1266,7 +1342,7 @@
     window.onload = () => {
       actualizarVisibilidadBlackFriday();
       setInterval(actualizarVisibilidadBlackFriday, 30000);
-      mostrarAvisoInicialBlackFriday();
+      mostrarBannerNavidadAlAbrir();
 
       const urlParams = new URLSearchParams(window.location.search);
       const fechaParam = urlParams.get('fecha');
