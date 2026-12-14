@@ -69,6 +69,7 @@
     .chip-bono-pagado { background-color: #E0F2FE; color: #0369A1; border-left-color: #0284C7; }
     .chip-pendiente { background-color: #FEF3C7; color: #92400E; border-left-color: #F59E0B; }
     .chip-blackfriday { background-color: #6B0F1A; color: #FDF6EE; border-left-color: #B89047; }
+    .chip-navidad { background-color: #8E1524; color: #FDF6EE; border-left-color: #F5C76B; border: 1px solid #E5C178; }
     .chip-maquillaje { background-color: #E2E8F0; color: #1E293B; border-left-color: #475569; }
     .chip-personal { background-color: #F1F5F9; color: #334155; border-left-color: #64748B; }
     .chip-bloqueo { background-color: #FEE2E2; color: #991B1B; border-left-color: #DC2626; font-style: italic; cursor: pointer; }
@@ -241,6 +242,7 @@
       <span class="legend-item"><span class="legend-dot" style="background: #1e8e3e;"></span> Pagado / Efectivo / Bizum</span>
       <span class="legend-item"><span class="legend-dot" style="background: #9333EA;"></span> Sesión de Bono</span>
       <span class="legend-item"><span class="legend-dot" style="background: #0284C7;"></span> Bono Pagado</span>
+      <span class="legend-item"><span class="legend-dot" style="background: #8E1524; border: 1px solid #F5C76B;"></span> Regalo Navidad</span>
       <span class="legend-item"><span class="legend-dot" style="background: #6B0F1A; border: 1px solid #B89047;"></span> Black Friday (29€)</span>
       <span class="legend-item"><span class="legend-dot" style="background: #475569;"></span> Maquillaje / Peinado</span>
       <span class="legend-item"><span class="legend-dot" style="background: #64748B;"></span> Compromiso Personal</span>
@@ -780,6 +782,19 @@
     return cita.estado === 'blackfriday' || (cita.nota && cita.nota.includes('[BLACKFRIDAY]'));
   }
 
+  function esCitaRegaloNavidad(cita) {
+    if (!cita) return false;
+    const notaUpper = (cita.nota || '').toUpperCase();
+    const nombreUpper = (cita.cliente_nombre || '').toUpperCase();
+    return notaUpper.includes('[REGALO:') || notaUpper.includes('REGALO NAVIDAD') || nombreUpper.includes('REGALO NAVIDAD');
+  }
+
+  function extraerCodigoRegalo(cita) {
+    if (!cita || !cita.nota) return null;
+    const match = cita.nota.match(/\[REGALO:([A-Z0-9-]+)\]/i);
+    return match ? match[1].toUpperCase() : null;
+  }
+
   function extraerPrecioPersonalizado(nota) {
     if (!nota) return null;
     const match = nota.match(/\[PRECIO:(\d+(?:\.\d+)?)\]/);
@@ -791,15 +806,17 @@
     return nota
       .replace(/\[PRECIO:\d+(?:\.\d+)?\]\s*-?\s*/g, '')
       .replace(/\[BLACKFRIDAY\]\s*-?\s*/g, '')
-      .replace(/\[REGALO:[A-Z0-9-]+\]\s*-?\s*/g, '')
+      .replace(/\[REGALO:[A-Z0-9-]+\]\s*-?\s*/gi, '')
       .trim();
   }
 
   function guardarNotaConPrecio(notaActual, precioVal) {
     const tieneBF = notaActual && notaActual.includes('[BLACKFRIDAY]');
+    const matchRegalo = notaActual && notaActual.match(/\[REGALO:[A-Z0-9-]+\]/i);
+    const prefijoRegalo = matchRegalo ? `${matchRegalo[0]} ` : '';
     const textoLimpio = limpiarNotaSinPrecio(notaActual);
-    const prefijo = tieneBF ? `[PRECIO:${precioVal}] [BLACKFRIDAY]` : `[PRECIO:${precioVal}]`;
-    return textoLimpio ? `${prefijo} ${textoLimpio}` : prefijo;
+    const prefijo = tieneBF ? `[PRECIO:${precioVal}] [BLACKFRIDAY] ${prefijoRegalo}` : `[PRECIO:${precioVal}] ${prefijoRegalo}`;
+    return textoLimpio ? `${prefijo.trim()} ${textoLimpio}` : prefijo.trim();
   }
 
   // GESTOR TARJETAS REGALO NAVIDAD (COBRO EN EFECTIVO)
@@ -833,10 +850,10 @@
           : `<span class="badge-pago-pendiente">💵 Pendiente Efectivo: ${r.precio_total}€</span>`;
 
         html += `
-          <div class="bono-card" style="border-left:4px solid #6B0F1A;">
+          <div class="bono-card" style="border-left:4px solid #8E1524;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
               <div>
-                <strong style="font-size:12px; color:#6B0F1A;">${r.codigo}</strong> · <span style="font-size:11px; font-weight:bold;">${r.sesiones_totales} masaje(s) (${r.precio_total}€)</span><br>
+                <strong style="font-size:12px; color:#8E1524;">${r.codigo}</strong> · <span style="font-size:11px; font-weight:bold;">${r.sesiones_totales} masaje(s) (${r.precio_total}€)</span><br>
                 <span style="font-size:11px; color:#0B1E36;">Comprador: <b>${r.comprador_nombre}</b> (${r.comprador_telefono})</span><br>
                 ${r.beneficiario_nombre ? `<span style="font-size:10px; color:#555;">Beneficiario: ${r.beneficiario_nombre}</span><br>` : ''}
                 <span style="font-size:10px; color:#666;">Restantes: <b>${r.sesiones_restantes}/${r.sesiones_totales}</b></span>
@@ -1413,10 +1430,14 @@
           if (citaEnSlot) {
             const esBonoPagado100 = (citaEnSlot.estado === 'bono' || citaEnSlot.servicio_id === 2 || citaEnSlot.servicio_id === 5) && bonosPagadosMap[citaEnSlot.cliente_telefono];
             const esBF = esCitaBlackFriday(citaEnSlot);
+            const esRegaloNav = esCitaRegaloNavidad(citaEnSlot);
             let chipClass = 'chip-pendiente';
             let estadoEtiqueta = citaEnSlot.estado ? citaEnSlot.estado.toUpperCase() : 'PENDIENTE';
 
-            if (citaEnSlot.estado === 'pagado') {
+            if (esRegaloNav) {
+              chipClass = 'chip-navidad';
+              estadoEtiqueta = 'REGALO NAVIDAD';
+            } else if (citaEnSlot.estado === 'pagado') {
               chipClass = 'chip-pagado';
               estadoEtiqueta = esBF ? 'PAGADO • BF' : 'PAGADO';
             } else if (citaEnSlot.estado === 'blackfriday') {
@@ -1438,7 +1459,9 @@
 
             const precioPersonalizado = extraerPrecioPersonalizado(citaEnSlot.nota);
             let precioTexto = '35€';
-            if (citaEnSlot.estado === 'blackfriday' || esBF) {
+            if (esRegaloNav) {
+              precioTexto = 'Regalo 🎄';
+            } else if (citaEnSlot.estado === 'blackfriday' || esBF) {
               precioTexto = `${precioPersonalizado !== null ? precioPersonalizado : 29}€`;
             } else if (citaEnSlot.estado === 'maquillaje' || precioPersonalizado !== null) {
               precioTexto = `${precioPersonalizado !== null ? precioPersonalizado : 0}€`;
@@ -2072,8 +2095,12 @@
     
     const precioPersonalizado = extraerPrecioPersonalizado(cita.nota);
     const esBF = esCitaBlackFriday(cita);
+    const esRegaloNav = esCitaRegaloNavidad(cita);
+    const codRegalo = extraerCodigoRegalo(cita);
     let servicioTxt = 'Quiromasaje (35€)';
-    if (esBF) {
+    if (esRegaloNav) {
+      servicioTxt = codRegalo ? `Tarjeta Regalo Navidad (${codRegalo})` : 'Tarjeta Regalo Navidad';
+    } else if (esBF) {
       servicioTxt = `Primera Sesión - Black Friday (${precioPersonalizado !== null ? precioPersonalizado : 29}€)`;
     } else if (cita.estado === 'maquillaje') {
       servicioTxt = `Maquillaje / Peinado (${precioPersonalizado !== null ? precioPersonalizado : 0}€)`;
